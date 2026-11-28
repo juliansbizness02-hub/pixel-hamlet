@@ -1,2 +1,5 @@
 .DS_Store
 screenshot.png
+publish_status.py
+jobs.json
+__pycache__/

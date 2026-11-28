@@ -289,6 +289,24 @@
     .up { color: #1f8a4c; }
     .down { color: #d64545; }
     .err { color: #d64545; font-weight: 700; font-size: 13px; margin-top: 6px; }
+    .job-board.pulse {
+      animation: boardPulse 0.9s ease;
+    }
+    @keyframes boardPulse {
+      0% { box-shadow: 0 0 0 2px #c9a227, 0 8px 24px rgba(0,0,0,0.08); }
+      40% { box-shadow: 0 0 0 4px #ffe08a, 0 8px 24px rgba(0,0,0,0.12); }
+      100% { box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    }
+    .job.fresh { animation: jobFlash 1.2s ease; }
+    @keyframes jobFlash {
+      from { background: #ffe9b0; }
+      to { background: #fff; }
+    }
+    body.night .job.fresh, body.dusk .job.fresh { animation-name: jobFlashNight; }
+    @keyframes jobFlashNight {
+      from { background: #4a3a18; }
+      to { background: #1e1c28; }
+    }
     footer {
       margin-top: 14px;
       text-align: center;
@@ -703,7 +721,7 @@
       node: home, x: n.x, y: n.y, dest: null, path: [], pi: 0,
       dir: 0, frame: 0, walkTick: 0,
       idle: 80 + Math.floor(Math.random() * 80),
-      bubble: null, bubbleT: 0,
+      bubble: null, bubbleT: 0, bubblePop: 0,
       sayOnArrive: true
     };
   }
@@ -717,11 +735,38 @@
   bots[1].node = "hall"; bots[1].x = NODES.hall.x; bots[1].y = NODES.hall.y; bots[1].idle = 30;
   say(bots[1], "hall");
 
+  function jerryLiveLine() {
+    const info = botInfo.jerry || {};
+    return info.summary || info.status || "";
+  }
+
   function say(bot, key) {
-    const bank = (BUBBLES[bot.id] && BUBBLES[bot.id][key]) || [botInfo[bot.id].status];
-    const line = bank[Math.floor(Math.random() * bank.length)];
+    let line = "";
+    if (bot.id === "jerry") {
+      const live = jerryLiveLine();
+      // Prefer the live trade line, especially at the desk, hall, or board.
+      if (live && (key === "desk" || key === "hall" || key === "board" || Math.random() < 0.7)) {
+        line = live;
+      }
+    } else {
+      const info = botInfo[bot.id] || {};
+      if (info.summary && Math.random() < 0.5) line = info.summary;
+      else if (info.status && Math.random() < 0.35) line = info.status;
+    }
+    if (!line) {
+      const bank = (BUBBLES[bot.id] && BUBBLES[bot.id][key]) || [(botInfo[bot.id] || {}).status || "..."];
+      line = bank[Math.floor(Math.random() * bank.length)];
+    }
     bot.bubble = line;
     bot.bubbleT = 220;
+  }
+
+  function showJerryUpdate(text) {
+    const jerry = bots.find(b => b.id === "jerry");
+    if (!jerry || !text) return;
+    jerry.bubble = text;
+    jerry.bubbleT = 300;
+    jerry.bubblePop = 48;
   }
 
   function idleTime(bot, node) {
@@ -744,8 +789,23 @@
   }
 
   function tickBot(bot) {
-    if (bot.bubbleT > 0) bot.bubbleT--;
-    else bot.bubble = null;
+    if (bot.bubblePop > 0) bot.bubblePop--;
+    if (bot.bubbleT > 0) {
+      bot.bubbleT--;
+      bot.quietT = 0;
+    } else {
+      bot.bubble = null;
+      bot.quietT = (bot.quietT || 0) + 1;
+      // While Jerry is holding a trade, bring the line back after a short pause.
+      if (bot.id === "jerry") {
+        const live = jerryLiveLine();
+        if (live && live.toLowerCase().startsWith("holding") && bot.quietT > 200) {
+          bot.bubble = live;
+          bot.bubbleT = 220;
+          bot.quietT = 0;
+        }
+      }
+    }
 
     if (bot.idle > 0) {
       bot.idle--;
@@ -1082,11 +1142,15 @@
     if (by < 2) by = Math.round(bot.y) + 4;
     const a = bot.bubbleT < 20 ? bot.bubbleT / 20 : 1;
     g.globalAlpha = a;
-    rr(g, bx, by, bw, bh, "#fffaf1");
-    rr(g, bx, by, bw, 1, "#3a2a1a");
-    rr(g, bx, by + bh - 1, bw, 1, "#3a2a1a");
-    rr(g, bx, by, 1, bh, "#3a2a1a");
-    rr(g, bx + bw - 1, by, 1, bh, "#3a2a1a");
+    const pop = bot.bubblePop || 0;
+    const border = pop > 0 ? "#c9a227" : "#3a2a1a";
+    const fill = pop > 0 ? "#fff4c8" : "#fffaf1";
+    if (pop > 30) { bx -= 1; by -= 1; bw += 2; bh += 2; }
+    rr(g, bx, by, bw, bh, fill);
+    rr(g, bx, by, bw, 1, border);
+    rr(g, bx, by + bh - 1, bw, 1, border);
+    rr(g, bx, by, 1, bh, border);
+    rr(g, bx + bw - 1, by, 1, bh, border);
     // tail
     rr(g, Math.round(bot.x) - 1, by + bh, 2, 2, "#fffaf1");
     drawText(g, text, bx + 4, by + 3, "#1a140c", sc);
@@ -1314,8 +1378,17 @@
   });
 
   const WHO_COLOR = { Julian:"#1e2a4a", Jerry:"#2e8b57", Mike:"#e85d8e", Sarah:"#c47a3a" };
-  function renderJobs() {
+  let jobsSig = "";
+  let statusReady = false;
+  function jobKey(j) { return [j.who || "", j.task || "", j.status || ""].join("|"); }
+  function jobsSignature(list) { return (list || []).map(jobKey).join("\n"); }
+  function renderJobs(animate) {
     const root = document.getElementById("jobs");
+    const board = document.getElementById("jobBoard");
+    const prev = new Set(jobsSig ? jobsSig.split("\n") : []);
+    const sig = jobsSignature(jobs);
+    const changed = sig !== jobsSig;
+    jobsSig = sig;
     if (!jobs.length) {
       root.innerHTML = '<p class="sub">No jobs posted yet.</p>';
       return;
@@ -1327,12 +1400,18 @@
       const st = String(j.status || "assigned").toLowerCase().replace(/[^a-z]/g, "");
       const who = j.who || "—";
       const col = WHO_COLOR[who] || "#6d6458";
-      return '<div class="job"><div class="job-who"><span class="swatch" style="background:'+col+'"></span>'+esc(who)+'</div>' +
+      const fresh = animate && changed && !prev.has(jobKey(j));
+      return '<div class="job'+(fresh ? " fresh" : "")+'"><div class="job-who"><span class="swatch" style="background:'+col+'"></span>'+esc(who)+'</div>' +
         '<div class="job-task">'+esc(j.task || "")+'</div>' +
         '<span class="badge '+st+'">'+esc(st)+'</span></div>';
     }).join("");
+    if (animate && changed) {
+      board.classList.remove("pulse");
+      void board.offsetWidth;
+      board.classList.add("pulse");
+    }
   }
-  renderJobs();
+  renderJobs(false);
 
   // --- data ---
   function fmtPx(sym, n) {
@@ -1422,18 +1501,25 @@
       const res = await fetch("status.json?" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
+      const prevJerry = jerryLiveLine();
       if (data && data.bots) {
         for (const id of Object.keys(defaultStatus)) {
           if (data.bots[id]) botInfo[id] = Object.assign({}, defaultStatus[id], data.bots[id]);
         }
       }
       if (data && Array.isArray(data.jobs)) jobs = data.jobs;
-      renderJobs();
+      renderJobs(statusReady);
+      const live = jerryLiveLine();
+      if (statusReady && live && live !== prevJerry) showJerryUpdate(live);
+      else if (!statusReady && live && live.toLowerCase().startsWith("holding")) showJerryUpdate(live);
+      statusReady = true;
       if (selected && botInfo[selected]) {
         const info = botInfo[selected];
         document.getElementById("panelName").textContent = info.name;
         document.getElementById("panelRole").textContent = info.role;
-        document.getElementById("panelStatus").textContent = info.status;
+        const bits = [info.status, info.line].filter(Boolean);
+        const shown = bits.length === 2 && bits[0] !== bits[1] ? bits[0] + " — " + bits[1] : (info.status || "");
+        document.getElementById("panelStatus").textContent = shown;
       }
     } catch (e) { /* keep last good copy */ }
   }
