@@ -28,6 +28,9 @@
       --mike: #e85d8e;
       --sarah: #c47a3a;
       --julian: #1e2a4a;
+      --jarvis: #3a8cff;
+      --ben: #6b7c3a;
+      --leo: #1e6b3a;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { min-height: 100%; }
@@ -51,6 +54,14 @@
     }
     body.night .muted, body.night .job-who, body.night .stat k { color: #aea7b8; }
     body.night .job { background: #1e1c28; border-color: #3a3548; }
+    body.night .chat-btn { background: #2a3a68; color: #f4efe4; }
+    body.night .job-form input {
+      background: #1e1c28;
+      border-color: #3a3548;
+      color: #f4efe4;
+    }
+    body.night .job-form button { background: #c9a227; color: #1a140c; }
+    body.night .talk-note { color: #aea7b8; }
     #stars {
       display: none;
       position: fixed;
@@ -307,6 +318,51 @@
       from { background: #4a3a18; }
       to { background: #1e1c28; }
     }
+    .talk { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .chat-btn {
+      display: block;
+      text-align: center;
+      font-family: "Pixelify Sans", cursive;
+      font-weight: 700;
+      font-size: 16px;
+      color: #fffaf1;
+      background: #1e2a4a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-decoration: none;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+    }
+    .chat-btn:hover { filter: brightness(1.08); }
+    .job-form { display: flex; gap: 8px; }
+    .job-form input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: inherit;
+      font-weight: 700;
+      background: #fff;
+      color: var(--ink);
+    }
+    .job-form button {
+      font-family: "Pixelify Sans", cursive;
+      font-weight: 700;
+      font-size: 14px;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: #c9a227;
+      color: #1a140c;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .talk-note {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1.35;
+    }
     footer {
       margin-top: 14px;
       text-align: center;
@@ -336,9 +392,9 @@
         <div class="pill" id="clock">—</div>
       </div>
     </header>
-    <p class="hint">Tap a townsperson, a building, or the job board</p>
+    <p class="hint">Tap a townsperson to talk or give them a job</p>
     <div class="frame">
-      <canvas id="town" width="448" height="256" aria-label="Pixel town"></canvas>
+      <canvas id="town" width="448" height="320" aria-label="Pixel town"></canvas>
     </div>
     <section class="job-board" id="jobBoard">
       <h2>Job Board</h2>
@@ -358,6 +414,14 @@
     </div>
     <p class="status-line" id="panelStatus"></p>
     <div class="stats" id="jerryStats" hidden></div>
+    <div class="talk" id="panelTalk" hidden>
+      <a class="chat-btn" id="chatBtn">Chat</a>
+      <form class="job-form" id="jobForm">
+        <input id="jobInput" type="text" maxlength="240" placeholder="Give a job…" autocomplete="off">
+        <button type="submit">Send</button>
+      </form>
+      <p class="talk-note" id="talkNote"></p>
+    </div>
     <p class="err" id="loadErr" hidden></p>
   </aside>
   <script>
@@ -367,7 +431,7 @@
 
   const TILE = 16;
   const COLS = 28;
-  const ROWS = 16;
+  const ROWS = 20;
   const W = COLS * TILE;
   const H = ROWS * TILE;
   const PNL_URL = "https://juliansbizness02-hub.github.io/signal-ledger/pnl.json";
@@ -445,11 +509,14 @@
   const PATH = "#c2a06a", PATH2 = "#b08d58", PATH3 = "#d4b483";
   const COBBLE = "#8a8490", COBBLE2 = "#7a7480", COBBLE3 = "#9a94a0";
 
-  const HALL = { tx:10, ty:1, tw:8, th:5, id:"julian" };
-  const LAB  = { tx:1,  ty:5, tw:6, th:5, id:"mike" };
-  const DESK = { tx:21, ty:5, tw:6, th:5, id:"jerry" };
+  const HALL = { tx:10, ty:1,  tw:8, th:5, id:"julian" };
+  const LAB  = { tx:1,  ty:5,  tw:6, th:5, id:"mike" };
+  const DESK = { tx:21, ty:5,  tw:6, th:5, id:"jerry" };
   const SHOP = { tx:21, ty:10, tw:6, th:5, id:"sarah" };
-  const BUILDINGS = [HALL, LAB, DESK, SHOP];
+  const CORE = { tx:1,  ty:11, tw:6, th:5, id:"jarvis" };
+  const BOOK = { tx:8,  ty:15, tw:5, th:5, id:"leo" };
+  const WORK = { tx:21, ty:15, tw:6, th:5, id:"ben" };
+  const BUILDINGS = [HALL, LAB, DESK, SHOP, CORE, BOOK, WORK];
 
   function inFootprint(c, r, b) {
     return c >= b.tx && c < b.tx + b.tw && r >= b.ty && r < b.ty + b.th;
@@ -496,9 +563,16 @@
     // path around fountain
     setTile(12, 8, 2); setTile(12, 9, 2);
     setTile(15, 8, 2); setTile(15, 9, 2);
-    // to workshop
-    for (let r = 9; r <= 13; r++) { setTile(19, r, 1); setTile(20, r, 1); }
-    setTile(19, 12, 1); setTile(20, 12, 1);
+    // to workshop (Sarah) and Ben's works
+    for (let r = 9; r <= 17; r++) { setTile(19, r, 1); setTile(20, r, 1); }
+    // south plaza strip
+    for (let r = 11; r <= 12; r++) for (let c = 10; c <= 17; c++) setTile(c, r, 2);
+    // to Jarvis research lab
+    for (let r = 11; r <= 13; r++) { setTile(7, r, 1); setTile(8, r, 1); }
+    setTile(7, 8, 1); setTile(8, 8, 1);
+    setTile(7, 9, 1); setTile(8, 9, 1);
+    // to Leo's sportsbook (door on the right, by the south path)
+    setTile(13, 16, 1); setTile(13, 17, 1);
     // hall steps
     setTile(13, 5, 2); setTile(14, 5, 2);
   })();
@@ -516,20 +590,24 @@
   for (let c = 0; c < COLS; c++) {
     if (c === 13 || c === 14) { addTree(c, 0, 1); continue; }
     addTree(c, 0, c % 3 === 0 ? 1 : 0);
-    if (c !== 13 && c !== 14) addTree(c, 15, c % 2 ? 1 : 0);
+    if (c !== 13 && c !== 14) addTree(c, 19, c % 2 ? 1 : 0);
   }
-  for (let r = 1; r < 15; r++) {
+  for (let r = 1; r < 19; r++) {
     addTree(0, r, r % 2 ? 1 : 0);
     addTree(27, r, r % 3 ? 0 : 1);
   }
   // clumps
-  [[2,2],[3,3],[7,2],[8,3],[20,2],[22,3],[3,11],[4,12],[5,13],[8,12],[9,14],[16,13],[17,14]].forEach(([c,r], i) => addTree(c, r, i % 2));
+  [[2,2],[3,3],[7,2],[8,3],[20,2],[22,3],[16,13],[17,14],[15,18],[16,18],[3,18],[4,17]].forEach(([c,r], i) => addTree(c, r, i % 2));
 
   const lamps = [
     { x: 10 * TILE + 8, y: 6 * TILE + 8 },
     { x: 17 * TILE + 8, y: 6 * TILE + 8 },
     { x: 10 * TILE + 8, y: 10 * TILE + 8 },
-    { x: 17 * TILE + 8, y: 10 * TILE + 8 }
+    { x: 17 * TILE + 8, y: 10 * TILE + 8 },
+    { x: 10 * TILE + 8, y: 14 * TILE + 8 },
+    { x: 17 * TILE + 8, y: 14 * TILE + 8 },
+    { x: 7 * TILE + 8, y: 17 * TILE + 8 },
+    { x: 20 * TILE + 8, y: 17 * TILE + 8 }
   ];
   const jobBoardPos = { x: 16 * TILE + 8, y: 6 * TILE + 8, w: 18, h: 22 };
 
@@ -541,26 +619,38 @@
     fountainW:{ x: 184, y: 144 },
     fountainE:{ x: 264, y: 144 },
     plazaS:   { x: 224, y: 176 },
-    gate:     { x: 224, y: 232 },
+    midSouth: { x: 224, y: 232 },
+    gate:     { x: 224, y: 296 },
     lab:      { x: 120, y: 128 },
     desk:     { x: 328, y: 128 },
     shop:     { x: 328, y: 200 },
     eastPath: { x: 328, y: 164 },
-    board:    { x: 280, y: 112 }
+    board:    { x: 280, y: 112 },
+    research: { x: 120, y: 216 },
+    book:     { x: 216, y: 272 },
+    works:    { x: 328, y: 272 },
+    westSouth:{ x: 120, y: 176 },
+    eastSouth:{ x: 328, y: 240 }
   };
   const EDGES = {
     hall: ["plazaN", "hallSide"],
     hallSide: ["hall", "plazaN"],
     plazaN: ["hall", "hallSide", "fountainW", "fountainE", "board"],
-    fountainW: ["plazaN", "plazaS", "lab", "fountainE"],
+    fountainW: ["plazaN", "plazaS", "lab", "fountainE", "westSouth"],
     fountainE: ["plazaN", "plazaS", "desk", "board", "fountainW", "eastPath"],
-    plazaS: ["fountainW", "fountainE", "gate"],
-    gate: ["plazaS"],
+    plazaS: ["fountainW", "fountainE", "midSouth"],
+    midSouth: ["plazaS", "gate", "book"],
+    gate: ["midSouth", "book"],
     lab: ["fountainW"],
     desk: ["fountainE", "eastPath"],
-    shop: ["eastPath"],
+    shop: ["eastPath", "eastSouth"],
     eastPath: ["desk", "shop", "fountainE"],
-    board: ["plazaN", "fountainE"]
+    board: ["plazaN", "fountainE"],
+    westSouth: ["fountainW", "research", "plazaS"],
+    research: ["westSouth"],
+    book: ["midSouth", "gate"],
+    eastSouth: ["shop", "works"],
+    works: ["eastSouth"]
   };
   function findPath(from, to) {
     if (from === to) return [from];
@@ -588,7 +678,10 @@
     julian: { hair:"#2a1c14", skin:"#e6b08c", shirt:"#1e2a4a", accent:"#c9a227", pants:"#1a1a28", shoes:"#2b1c12", style:"coat" },
     jerry:  { hair:"#3a2415", skin:"#e0a070", shirt:"#2e8b57", accent:"#f4e4c1", pants:"#2c3e50", shoes:"#3b2a1a", style:"bag" },
     mike:   { hair:"#1a1a1a", skin:"#c48a6a", shirt:"#e85d8e", accent:"#c44570", pants:"#3d2a44", shoes:"#7a3058", style:"hood" },
-    sarah:  { hair:"#c8a84b", skin:"#f0b88c", shirt:"#4a6fa5", accent:"#8b5a2b", pants:"#5c4a3a", shoes:"#3a2a1a", style:"apron" }
+    sarah:  { hair:"#c8a84b", skin:"#f0b88c", shirt:"#4a6fa5", accent:"#8b5a2b", pants:"#5c4a3a", shoes:"#3a2a1a", style:"apron" },
+    jarvis: { hair:"#c8d4e0", skin:"#d4e4f0", shirt:"#1a4a8c", accent:"#4fd2ff", pants:"#152038", shoes:"#0e1a28", style:"visor" },
+    ben:    { hair:"#5a3a1e", skin:"#e0a070", shirt:"#6b7c3a", accent:"#c9a227", pants:"#3a2e22", shoes:"#2b1c12", style:"belt" },
+    leo:    { hair:"#2a1c14", skin:"#c48a6a", shirt:"#1e6b3a", accent:"#f4e4c1", pants:"#1a2a1c", shoes:"#2b1c12", style:"cap" }
   };
 
   // Draw a 12x16 person. Origin is foot center. dir: 0 down, 1 left, 2 right, 3 up
@@ -614,6 +707,9 @@
       if (L.style === "coat") { rr(g, x+2, y+7, 1, 5, L.accent); rr(g, x+9, y+7, 1, 5, L.accent); }
       if (L.style === "apron") rr(g, x+3, y+8, 6, 4, L.accent);
       if (L.style === "bag") rr(g, x+9, y+8, 3, 4, "#6b4423");
+      if (L.style === "visor") rr(g, x+5, y+9, 2, 2, L.accent);
+      if (L.style === "belt") rr(g, x+3, y+11, 6, 1, "#3a2a1a");
+      if (L.style === "cap") rr(g, x+2, y+0, 8, 3, L.shirt);
       rr(g, x+3+legOff, y+12, 3, 3, L.pants);
       rr(g, x+6-legOff, y+12, 3, 3, L.pants);
       rr(g, x+3+legOff, y+15, 3, 1, L.shoes);
@@ -655,6 +751,20 @@
     if (L.style === "coat") {
       // tidy sideburns / gold pin later
     }
+    if (L.style === "visor") {
+      rr(g, x+3, y+3, 6, 2, L.accent);
+      rr(g, x+4, y+3, 4, 2, "#b8f0ff");
+    }
+    if (L.style === "cap") {
+      rr(g, x+2, y+0, 8, 3, L.shirt);
+      if (dir === 1) rr(g, x+1, y+2, 3, 1, L.shirt);
+      else if (dir === 2) rr(g, x+8, y+2, 3, 1, L.shirt);
+      else rr(g, x+2, y+2, 8, 1, L.accent);
+    }
+    if (L.style === "belt") {
+      rr(g, x+2, y+0, 8, 2, "#3a2a1a");
+      rr(g, x+3, y+1, 6, 1, "#5a3a1e");
+    }
 
     // body
     rr(g, x+3, y+7, 6, 5, L.shirt);
@@ -673,6 +783,18 @@
     if (L.style === "apron") {
       rr(g, x+4, y+8, 4, 4, L.accent);
       rr(g, x+5, y+9, 2, 1, "#d4c4a8");
+    }
+    if (L.style === "visor") {
+      rr(g, x+5, y+9, 2, 2, L.accent);
+      rr(g, x+5, y+9, 2, 1, "#e8fbff");
+    }
+    if (L.style === "belt") {
+      rr(g, x+3, y+11, 6, 1, "#3a2a1a");
+      rr(g, x+5, y+11, 2, 1, L.accent);
+    }
+    if (L.style === "cap") {
+      rr(g, x+3, y+8, 6, 1, L.accent);
+      if (dir === 0) rr(g, x+5, y+9, 2, 2, "#f4e4c1");
     }
 
     // arms
@@ -696,22 +818,31 @@
     julian: { name:"Julian", role:"Head Master", status:"Running the town", line:"In the town hall" },
     jerry:  { name:"Jerry", role:"Assistant Manager & Trader", status:"Working Kalshi markets", line:"Trading BTC and XRP, delivering jobs around town" },
     mike:   { name:"Mike", role:"Meme Coin Scout", status:"Scouting new meme coins", line:"Browsing charts for the next setup" },
-    sarah:  { name:"Sarah", role:"Projects", status:"Waiting for a project", line:"Workshop tools are ready" }
+    sarah:  { name:"Sarah", role:"Projects", status:"Waiting for a project", line:"Workshop tools are ready" },
+    jarvis: { name:"Jarvis", role:"AI Butler", status:"Study J.A.R.V.I.S. from Iron Man & Avengers", line:"On the job" },
+    ben:    { name:"Ben", role:"General Helper", status:"Waiting for Julian's prompt", line:"Standing by" },
+    leo:    { name:"Leo", role:"Parlay Help", status:"Parlay help: odds, injuries, payouts", line:"Assigned" }
   };
   let botInfo = JSON.parse(JSON.stringify(defaultStatus));
   let jobs = [
     { who:"Jerry", task:"Kalshi BTC/XRP trading", status:"working" },
     { who:"Jerry", task:"Options trading from Monday", status:"assigned" },
     { who:"Mike", task:"Scout meme coins", status:"assigned" },
-    { who:"Sarah", task:"Waiting for a project", status:"assigned" }
+    { who:"Sarah", task:"Waiting for a project", status:"assigned" },
+    { who:"Jarvis", task:"Study J.A.R.V.I.S. from Iron Man & Avengers", status:"working" },
+    { who:"Ben", task:"Waiting for Julian's prompt", status:"assigned" },
+    { who:"Leo", task:"Parlay help: odds, injuries, payouts", status:"assigned" }
   ];
   let pnl = null;
 
   const BUBBLES = {
     julian: { hall:["Keep me posted","Good work today"], hallSide:["Keep me posted","Good work today"], board:["Check the board"], fountainW:["A fine evening"] },
-    jerry:  { hall:["Checking in","Jobs are moving","Got it, on my way"], lab:["Got a job for you, Mike","Scout those coins"], shop:["I'll bring the next project","How's the shop?"], desk:["Back to the markets","Watching BTC and XRP"], board:["Posting an update"] },
+    jerry:  { hall:["Checking in","Jobs are moving","Got it, on my way"], lab:["Got a job for you, Mike","Scout those coins"], shop:["I'll bring the next project","How's the shop?"], desk:["Back to the markets","Watching BTC and XRP"], board:["Posting an update"], research:["Jarvis, how is the research?"], book:["Leo, keep an eye on the lines"], works:["Ben, standing by?"] },
     mike:   { lab:["Scouting meme coins","Looking for a setup"], fountainW:["Just stretching my legs"] },
-    sarah:  { shop:["Waiting for a project","Tools are ready"], eastPath:["Heading to the square"], plazaS:["Nice to get some air"] }
+    sarah:  { shop:["Waiting for a project","Tools are ready"], eastPath:["Heading to the square"], plazaS:["Nice to get some air"] },
+    jarvis: { research:["Studying the films","Running a simulation","At your service"], westSouth:["A short walk helps me think"], plazaS:["Shall I brief you, sir?"] },
+    ben:    { works:["Waiting for a prompt","Workshop is ready","Just say the word"], eastSouth:["Heading to the square"], plazaS:["Ready when you are"] },
+    leo:    { book:["Checking the odds","Looking at the lines","Watching for injuries"], midSouth:["Walking the lines"], plazaS:["Want a parlay breakdown?"] }
   };
 
   function makeBot(id, home, speed, cycle) {
@@ -727,9 +858,12 @@
   }
   const bots = [
     makeBot("julian", "hallSide", 0.28, ["hallSide", "board", "hallSide", "fountainW", "hallSide"]),
-    makeBot("jerry",  "desk", 0.55, ["hall", "lab", "hall", "shop", "hall", "desk", "board", "hall"]),
+    makeBot("jerry",  "desk", 0.55, ["hall", "lab", "hall", "shop", "research", "hall", "book", "desk", "works", "board", "hall"]),
     makeBot("mike",   "lab",  0.38, ["lab", "fountainW", "plazaS", "lab", "fountainW", "lab"]),
-    makeBot("sarah",  "shop", 0.36, ["shop", "eastPath", "plazaS", "fountainE", "shop"])
+    makeBot("sarah",  "shop", 0.36, ["shop", "eastPath", "plazaS", "fountainE", "shop"]),
+    makeBot("jarvis", "research", 0.34, ["research", "westSouth", "plazaS", "research", "fountainW", "research"]),
+    makeBot("ben",    "works", 0.36, ["works", "eastSouth", "shop", "plazaS", "works"]),
+    makeBot("leo",    "book", 0.38, ["book", "midSouth", "plazaS", "book", "gate", "book"])
   ];
   // Jerry starts at the hall door, about to run a delivery; Julian waits to the side.
   bots[1].node = "hall"; bots[1].x = NODES.hall.x; bots[1].y = NODES.hall.y; bots[1].idle = 30;
@@ -1039,8 +1173,78 @@
     rr(g, x + 30, y + h - 10, 10, 3, "#8b5a2b");
   }
 
+  function drawCore(g, night, frame) {
+    const x = CORE.tx * TILE, y = CORE.ty * TILE, w = CORE.tw * TILE, h = CORE.th * TILE;
+    rr(g, x + 4, y + 22, w - 8, h - 22, "#6a8cb8");
+    rr(g, x + 4, y + 22, w - 8, 3, "#8eb0d4");
+    for (let i = 0; i < 16; i++) {
+      rr(g, x + 4 + i, y + 20 - i, w - 8 - i * 2, 2, i % 2 ? "#1a3a78" : "#163060");
+    }
+    // antenna
+    rr(g, x + w / 2 - 1, y + 2, 2, 10, "#c8d4e0");
+    rr(g, x + w / 2 - 5, y + 2, 10, 3, "#4fd2ff");
+    if (frame % 7 === 0) emit(x + w / 2, y + 1, "bubble");
+    // door on right
+    rr(g, x + w - 18, y + h - 20, 12, 18, "#0e1a28");
+    rr(g, x + w - 17, y + h - 19, 10, 16, "#1a3a78");
+    rr(g, x + w - 9, y + h - 12, 1, 2, "#4fd2ff");
+    drawWindow(g, x + 12, y + 36, 14, 14, night, "#7ee8ff");
+    drawWindow(g, x + 32, y + 36, 10, 10, night, "#b8f0ff");
+    // tiny holo pane
+    rr(g, x + 15, y + 40, 8, 6, night ? "#4fd2ff" : "#b8f0ff");
+    rr(g, x + 20, y + 26, 28, 8, "#0e1a28");
+    drawText(g, "CORE", x + 24, y + 27, "#4fd2ff", 1);
+  }
+
+  function drawBook(g, night) {
+    const x = BOOK.tx * TILE, y = BOOK.ty * TILE, w = BOOK.tw * TILE, h = BOOK.th * TILE;
+    rr(g, x + 4, y + 22, w - 8, h - 22, "#2d6b45");
+    rr(g, x + 4, y + 22, w - 8, 3, "#3d8c58");
+    // striped awning
+    for (let i = 0; i < 8; i++) rr(g, x + 2 + i * 9, y + 14, 9, 8, i % 2 ? "#1e6b3a" : "#f4e4c1");
+    rr(g, x + 2, y + 12, w - 4, 4, "#0e2a18");
+    // pennant
+    rr(g, x + w / 2, y + 4, 1, 10, "#c9a227");
+    rr(g, x + w / 2 + 1, y + 4, 8, 5, "#1e6b3a");
+    // door on right, toward the south path
+    rr(g, x + w - 18, y + h - 20, 12, 18, "#0e2a18");
+    rr(g, x + w - 17, y + h - 19, 10, 16, "#1a4a2a");
+    rr(g, x + w - 9, y + h - 12, 1, 2, "#c9a227");
+    drawWindow(g, x + 10, y + 36, 14, 12, night, "#c8f0c0");
+    // little odds ticks in the window
+    rr(g, x + 12, y + 42, 2, 4, "#c9a227");
+    rr(g, x + 15, y + 40, 2, 6, "#f4e4c1");
+    rr(g, x + 18, y + 43, 2, 3, "#c9a227");
+    rr(g, x + 22, y + 26, 28, 8, "#0e2a18");
+    drawText(g, "ODDS", x + 26, y + 27, "#c9a227", 1);
+  }
+
+  function drawWorks(g, night, frame) {
+    const x = WORK.tx * TILE, y = WORK.ty * TILE, w = WORK.tw * TILE, h = WORK.th * TILE;
+    rr(g, x + 4, y + 22, w - 8, h - 22, "#8a9a5a");
+    rr(g, x + 4, y + 22, w - 8, 3, "#a8b878");
+    for (let i = 0; i < 8; i++) rr(g, x + 2, y + 14 + i, w - 4, 1, i % 2 ? "#4a5a28" : "#3a4a1e");
+    rr(g, x + 2, y + 12, w - 4, 4, "#2a3216");
+    // chimney
+    rr(g, x + w - 20, y + 6, 8, 12, "#4a5a28");
+    if (frame % 10 === 0) emit(x + w - 16, y + 5, "smoke");
+    // door on left
+    rr(g, x + 6, y + h - 22, 16, 20, "#3a2e22");
+    rr(g, x + 7, y + h - 21, 14, 18, "#5a4a2a");
+    rr(g, x + 18, y + h - 12, 1, 2, "#c9a227");
+    drawWindow(g, x + 32, y + 36, 14, 12, night, "#e8f0b0");
+    drawWindow(g, x + 54, y + 36, 10, 10, night, "#e8f0b0");
+    rr(g, x + 28, y + 26, 36, 8, "#2a3216");
+    drawText(g, "WORKS", x + 31, y + 27, "#f4efe4", 1);
+    // crate and tools
+    rr(g, x + 28, y + h - 8, 10, 6, "#6b4423");
+    rr(g, x + 30, y + h - 10, 6, 3, "#8b5a2b");
+    rr(g, x + 42, y + h - 10, 2, 8, "#8a8490");
+    rr(g, x + 40, y + h - 12, 6, 2, "#c9a227");
+  }
+
   function drawSign(g) {
-    const x = 9 * TILE + 4, y = 13 * TILE;
+    const x = 15 * TILE + 4, y = 17 * TILE;
     rr(g, x + 18, y + 8, 2, 10, "#5a3a1e");
     rr(g, x, y, 40, 11, "#6b4423");
     rr(g, x + 1, y + 1, 38, 9, "#f4efe4");
@@ -1051,7 +1255,7 @@
   const cat = { x: 160, y: 190, dir: 2, wait: 80, frame: 0 };
   function tickCat() {
     if (cat.wait > 0) { cat.wait--; return; }
-    const dests = [{ x: 160, y: 190 }, { x: 200, y: 210 }, { x: 260, y: 180 }, { x: 140, y: 160 }, { x: 300, y: 150 }];
+    const dests = [{ x: 160, y: 190 }, { x: 200, y: 210 }, { x: 260, y: 180 }, { x: 140, y: 160 }, { x: 300, y: 150 }, { x: 224, y: 250 }, { x: 140, y: 230 }, { x: 300, y: 260 }];
     if (!cat.dest) cat.dest = dests[Math.floor(Math.random() * dests.length)];
     const dx = cat.dest.x - cat.x, dy = cat.dest.y - cat.y;
     const dist = Math.hypot(dx, dy);
@@ -1178,6 +1382,10 @@
     lights.push({ x: DESK.tx * TILE + 34, y: DESK.ty * TILE + 42, r: 18, c: "rgba(180, 255, 180, 0.25)" });
     lights.push({ x: DESK.tx * TILE + 54, y: DESK.ty * TILE + 42, r: 18, c: "rgba(180, 255, 180, 0.25)" });
     lights.push({ x: SHOP.tx * TILE + 39, y: SHOP.ty * TILE + 42, r: 20, c: "rgba(255, 200, 130, 0.28)" });
+    lights.push({ x: CORE.tx * TILE + 19, y: CORE.ty * TILE + 43, r: 22, c: "rgba(80, 210, 255, 0.32)" });
+    lights.push({ x: CORE.tx * TILE + 37, y: CORE.ty * TILE + 41, r: 16, c: "rgba(180, 240, 255, 0.26)" });
+    lights.push({ x: BOOK.tx * TILE + 17, y: BOOK.ty * TILE + 42, r: 20, c: "rgba(180, 255, 180, 0.26)" });
+    lights.push({ x: WORK.tx * TILE + 39, y: WORK.ty * TILE + 42, r: 20, c: "rgba(220, 240, 130, 0.26)" });
   }
 
   let frame = 0;
@@ -1203,6 +1411,9 @@
     entities.push({ sortY: (LAB.ty + LAB.th) * TILE - 2, draw: () => drawLab(ctx, tint.lamps, frame) });
     entities.push({ sortY: (DESK.ty + DESK.th) * TILE - 2, draw: () => drawDesk(ctx, tint.lamps) });
     entities.push({ sortY: (SHOP.ty + SHOP.th) * TILE - 2, draw: () => drawShop(ctx, tint.lamps, frame) });
+    entities.push({ sortY: (CORE.ty + CORE.th) * TILE - 2, draw: () => drawCore(ctx, tint.lamps, frame) });
+    entities.push({ sortY: (BOOK.ty + BOOK.th) * TILE - 2, draw: () => drawBook(ctx, tint.lamps) });
+    entities.push({ sortY: (WORK.ty + WORK.th) * TILE - 2, draw: () => drawWorks(ctx, tint.lamps, frame) });
     trees.forEach(t => entities.push({ sortY: t.sortY, draw: () => drawTree(ctx, t, frame) }));
     bots.forEach(b => entities.push({ sortY: b.y, draw: () => {
       const bob = b.idle > 0 && ((b.walkTick >> 4) % 2 === 0);
@@ -1263,6 +1474,16 @@
   }
 
   // --- interaction ---
+  // Deep links only open in Julian's own Grok Bot app; they do not grant anyone else access.
+  const AGENT_IDS = {
+    jerry:  "ce161056-6a41-4e45-b59c-dd8cdfad87c6",
+    mike:   "9951eec4-3244-4641-868a-6bacf20e9b36",
+    sarah:  "b5655d11-7305-4300-8854-157050c996f6",
+    jarvis: "b0f5768e-8aa1-4d4e-812b-99613db2f4fd",
+    ben:    "17fef379-6b14-45c7-aced-2b5cee3c40a7",
+    leo:    "71dd5efe-7ca6-46ca-9434-f8bf74c9643d"
+  };
+  const JOB_ISSUE_URL = "https://github.com/juliansbizness02-hub/pixel-hamlet/issues/new";
   let selected = null;
   function worldFromEvent(ev) {
     const rect = canvas.getBoundingClientRect();
@@ -1351,6 +1572,28 @@
     err.hidden = true;
     if (id === "jerry") fillJerryStats(pnl);
     else document.getElementById("jerryStats").hidden = true;
+    const talk = document.getElementById("panelTalk");
+    const chatBtn = document.getElementById("chatBtn");
+    const jobForm = document.getElementById("jobForm");
+    const talkNote = document.getElementById("talkNote");
+    const jobInput = document.getElementById("jobInput");
+    const canChat = !!AGENT_IDS[id];
+    const canJob = id !== "julian";
+    talk.hidden = !(canChat || canJob);
+    if (canChat) {
+      chatBtn.hidden = false;
+      chatBtn.href = "grokbot://app/v1/agent?id=" + AGENT_IDS[id];
+      chatBtn.textContent = "Chat with " + info.name;
+    } else {
+      chatBtn.hidden = true;
+      chatBtn.removeAttribute("href");
+    }
+    jobForm.hidden = !canJob;
+    jobInput.value = "";
+    jobInput.placeholder = canJob ? "Give " + info.name + " a job…" : "Give a job…";
+    if (canChat && canJob) talkNote.textContent = "Chat opens in Grok Bot. Sending a job opens a GitHub issue for Jerry to relay.";
+    else if (canJob) talkNote.textContent = "Sending a job opens a GitHub issue for Jerry to relay.";
+    else talkNote.textContent = "";
     drawPortrait(id);
     document.getElementById("panel").classList.add("open");
   }
@@ -1377,7 +1620,27 @@
     openPanel(h.id);
   });
 
-  const WHO_COLOR = { Julian:"#1e2a4a", Jerry:"#2e8b57", Mike:"#e85d8e", Sarah:"#c47a3a" };
+  document.getElementById("jobForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!selected || selected === "julian") return;
+    const info = botInfo[selected] || defaultStatus[selected] || {};
+    const name = info.name || selected;
+    const text = document.getElementById("jobInput").value.trim();
+    if (!text) {
+      document.getElementById("jobInput").focus();
+      return;
+    }
+    const words = text.split(/\s+/).slice(0, 8).join(" ");
+    const short = words.length > 50 ? words.slice(0, 49).trim() + "…" : words;
+    const title = "[job] " + name + ": " + short;
+    const url = JOB_ISSUE_URL +
+      "?labels=job" +
+      "&title=" + encodeURIComponent(title) +
+      "&body=" + encodeURIComponent(text);
+    window.open(url, "_blank", "noopener");
+  });
+
+  const WHO_COLOR = { Julian:"#1e2a4a", Jerry:"#2e8b57", Mike:"#e85d8e", Sarah:"#c47a3a", Jarvis:"#3a8cff", Ben:"#6b7c3a", Leo:"#1e6b3a" };
   let jobsSig = "";
   let statusReady = false;
   function jobKey(j) { return [j.who || "", j.task || "", j.status || ""].join("|"); }

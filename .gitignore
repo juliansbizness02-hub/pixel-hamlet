@@ -3,3 +3,4 @@ screenshot.png
 publish_status.py
 jobs.json
 __pycache__/
+fetch_jobs.py
