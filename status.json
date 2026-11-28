@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28T00:45:15-08:00",
+  "updated": "2026-11-28T00:52:12-08:00",
   "bots": {
     "julian": {
       "name": "Julian",
@@ -10,9 +10,9 @@
     "jerry": {
       "name": "Jerry",
       "role": "Assistant Manager & Trader",
-      "status": "Holding 3x SOL DOWN",
+      "status": "Holding 3x SOL DOWN + 3x XRP DOWN",
       "line": "P&L +$3.06 \u00b7 4W / 3L",
-      "summary": "Holding 3x SOL DOWN"
+      "summary": "Holding 3x SOL DOWN + 3x XRP DOWN"
     },
     "mike": {
       "name": "Mike",
