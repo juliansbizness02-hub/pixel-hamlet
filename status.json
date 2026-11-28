@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-27T19:00:00-08:00",
+  "updated": "2026-11-27T19:46:13-08:00",
   "bots": {
     "julian": {
       "name": "Julian",
@@ -10,26 +10,45 @@
     "jerry": {
       "name": "Jerry",
       "role": "Assistant Manager & Trader",
-      "status": "Working Kalshi markets",
-      "line": "Trading BTC and XRP, delivering jobs around town"
+      "status": "Holding 5x BTC UP",
+      "line": "P&L $0.00 \u00b7 0W / 0L",
+      "summary": "Holding 5x BTC UP"
     },
     "mike": {
       "name": "Mike",
       "role": "Meme Coin Scout",
-      "status": "Scouting new meme coins",
-      "line": "Browsing charts for the next setup"
+      "status": "Scout meme coins",
+      "line": "Assigned",
+      "summary": "Scout meme coins"
     },
     "sarah": {
       "name": "Sarah",
       "role": "Projects",
       "status": "Waiting for a project",
-      "line": "Workshop tools are ready"
+      "line": "Workshop is open",
+      "summary": "Waiting for a project"
     }
   },
   "jobs": [
-    {"who": "Jerry", "task": "Kalshi BTC/XRP trading", "status": "working"},
-    {"who": "Jerry", "task": "Options trading from Monday", "status": "assigned"},
-    {"who": "Mike", "task": "Scout meme coins", "status": "assigned"},
-    {"who": "Sarah", "task": "Waiting for a project", "status": "assigned"}
+    {
+      "who": "Jerry",
+      "task": "Kalshi BTC/XRP trading",
+      "status": "working"
+    },
+    {
+      "who": "Jerry",
+      "task": "Options trading from Monday",
+      "status": "assigned"
+    },
+    {
+      "who": "Mike",
+      "task": "Scout meme coins",
+      "status": "assigned"
+    },
+    {
+      "who": "Sarah",
+      "task": "Waiting for a project",
+      "status": "assigned"
+    }
   ]
 }
