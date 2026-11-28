@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-27T19:47:13-08:00",
+  "updated": "2026-11-27T22:34:36-08:00",
   "bots": {
     "julian": {
       "name": "Julian",
@@ -10,9 +10,9 @@
     "jerry": {
       "name": "Jerry",
       "role": "Assistant Manager & Trader",
-      "status": "Scanning BTC/XRP",
+      "status": "Holding 4x XRP DOWN",
       "line": "P&L +$1.48 \u00b7 1W / 0L",
-      "summary": "Scanning BTC/XRP"
+      "summary": "Holding 4x XRP DOWN"
     },
     "mike": {
       "name": "Mike",
@@ -27,6 +27,27 @@
       "status": "Waiting for a project",
       "line": "Workshop is open",
       "summary": "Waiting for a project"
+    },
+    "jarvis": {
+      "name": "Jarvis",
+      "role": "AI Butler",
+      "status": "Study J.A.R.V.I.S. from Iron Man & Avengers",
+      "line": "On the job",
+      "summary": "Study J.A.R.V.I.S. from Iron Man & Avengers"
+    },
+    "ben": {
+      "name": "Ben",
+      "role": "General Helper",
+      "status": "Waiting for Julian's prompt",
+      "line": "Standing by",
+      "summary": "Waiting for Julian's prompt"
+    },
+    "leo": {
+      "name": "Leo",
+      "role": "Parlay Help",
+      "status": "Parlay help: odds, injuries, payouts",
+      "line": "Assigned",
+      "summary": "Parlay help: odds, injuries, payouts"
     }
   },
   "jobs": [
@@ -48,6 +69,21 @@
     {
       "who": "Sarah",
       "task": "Waiting for a project",
+      "status": "assigned"
+    },
+    {
+      "who": "Jarvis",
+      "task": "Study J.A.R.V.I.S. from Iron Man & Avengers",
+      "status": "working"
+    },
+    {
+      "who": "Ben",
+      "task": "Waiting for Julian's prompt",
+      "status": "assigned"
+    },
+    {
+      "who": "Leo",
+      "task": "Parlay help: odds, injuries, payouts",
       "status": "assigned"
     }
   ]
