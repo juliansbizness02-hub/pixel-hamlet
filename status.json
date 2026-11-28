@@ -1,0 +1,35 @@
+{
+  "updated": "2026-11-27T19:00:00-08:00",
+  "bots": {
+    "julian": {
+      "name": "Julian",
+      "role": "Head Master",
+      "status": "Running the town",
+      "line": "In the town hall"
+    },
+    "jerry": {
+      "name": "Jerry",
+      "role": "Assistant Manager & Trader",
+      "status": "Working Kalshi markets",
+      "line": "Trading BTC and XRP, delivering jobs around town"
+    },
+    "mike": {
+      "name": "Mike",
+      "role": "Meme Coin Scout",
+      "status": "Scouting new meme coins",
+      "line": "Browsing charts for the next setup"
+    },
+    "sarah": {
+      "name": "Sarah",
+      "role": "Projects",
+      "status": "Waiting for a project",
+      "line": "Workshop tools are ready"
+    }
+  },
+  "jobs": [
+    {"who": "Jerry", "task": "Kalshi BTC/XRP trading", "status": "working"},
+    {"who": "Jerry", "task": "Options trading from Monday", "status": "assigned"},
+    {"who": "Mike", "task": "Scout meme coins", "status": "assigned"},
+    {"who": "Sarah", "task": "Waiting for a project", "status": "assigned"}
+  ]
+}
