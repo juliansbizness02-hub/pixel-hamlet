@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28T01:01:18-08:00",
+  "updated": "2026-11-28T01:09:02-08:00",
   "bots": {
     "julian": {
       "name": "Julian",
@@ -10,9 +10,9 @@
     "jerry": {
       "name": "Jerry",
       "role": "Assistant Manager & Trader",
-      "status": "Holding 4x BTC DOWN",
-      "line": "P&L +$2.60 \u00b7 5W / 4L",
-      "summary": "Holding 4x BTC DOWN"
+      "status": "Scanning BTC/XRP/ETH/SOL",
+      "line": "P&L +$1.53 \u00b7 5W / 5L",
+      "summary": "Scanning BTC/XRP/ETH/SOL"
     },
     "mike": {
       "name": "Mike",
